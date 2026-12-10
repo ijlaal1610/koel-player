@@ -1,0 +1,38 @@
+workflows:
+  ios-build:
+    name: iOS Build (Unsigned)
+    max_build_duration: 60
+
+    environment:
+      java: 21
+      xcode: latest
+
+    cache:
+      cache_paths:
+        - ~/.gradle/caches
+        - ~/.konan
+
+    scripts:
+      - name: Build iOS (No Code Sign)
+        script: |
+          xcodebuild \
+            -project ios/KoelPlayer.xcodeproj \
+            -scheme KoelPlayer \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/ios \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Create Proper IPA
+        script: |
+          mkdir -p build/ios/ipa Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/KoelPlayer.app Payload/
+          zip -r build/ios/ipa/KoelPlayer.ipa Payload
+          rm -rf Payload
+
+    artifacts:
+      - build/ios/ipa/*.ipa
